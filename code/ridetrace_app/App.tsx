@@ -1,5 +1,12 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { SafeAreaView, View, StyleSheet, ActivityIndicator } from 'react-native';
+import {
+  SafeAreaView,
+  View,
+  StyleSheet,
+  ActivityIndicator,
+  Platform,
+  StatusBar as RNStatusBar,
+} from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Colors } from './src/theme/tokens';
 import {
@@ -223,10 +230,13 @@ export default function App() {
   );
 }
 
+const ANDROID_TOP_INSET = Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 36) : 0;
+
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: Colors.background,
+    paddingTop: ANDROID_TOP_INSET,
   },
   screenArea: {
     flex: 1,
@@ -234,6 +244,7 @@ const styles = StyleSheet.create({
   bootWrap: {
     flex: 1,
     backgroundColor: Colors.background,
+    paddingTop: ANDROID_TOP_INSET,
     alignItems: 'center',
     justifyContent: 'center',
   },

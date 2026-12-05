@@ -6,6 +6,8 @@ import {
   TouchableOpacity,
   StyleSheet,
   SafeAreaView,
+  Platform,
+  StatusBar as RNStatusBar,
 } from 'react-native';
 import { AlertTriangle, MapPin, CheckCircle2, PhoneCall } from 'lucide-react-native';
 import { Colors, Radii, CardShadow } from '../theme/tokens';
@@ -135,6 +137,7 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: Colors.background,
+    paddingTop: Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 36) : 0,
   },
   topGlow: {
     position: 'absolute',

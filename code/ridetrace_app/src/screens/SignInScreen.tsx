@@ -10,6 +10,7 @@ import {
   Platform,
   ScrollView,
   ActivityIndicator,
+  StatusBar as RNStatusBar,
 } from 'react-native';
 import { ShieldCheck, Mail, Lock, QrCode, Eye, EyeOff } from 'lucide-react-native';
 import { Colors, Radii, CardShadow } from '../theme/tokens';
@@ -212,6 +213,7 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: Colors.background,
+    paddingTop: Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 36) : 0,
   },
   scroll: {
     flexGrow: 1,
