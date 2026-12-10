@@ -45,8 +45,8 @@ export const AlertsModal: React.FC<AlertsModalProps> = ({
       <SafeAreaView style={styles.safe}>
         <View style={styles.header}>
           <View>
-            <Text style={styles.title}>Safety Notifications</Text>
-            <Text style={styles.sub}>Alerts triggered on this device</Text>
+            <Text style={styles.title}>Notifications</Text>
+            <Text style={styles.sub}>Recent safety and zone alerts</Text>
           </View>
           <View style={styles.headerActions}>
             {alerts.length > 0 && (

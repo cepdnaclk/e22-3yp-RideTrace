@@ -52,7 +52,7 @@ export const LiveMapScreen: React.FC<LiveMapScreenProps> = ({
   const mapRef = useRef<MapView | null>(null);
   const [showFenceControls, setShowFenceControls] = useState(false);
 
-  const bikeTitle = bike?.device_name || 'Yamaha FZ';
+  const bikeTitle = bike?.device_name || bike?.device_serial || 'RideTrace Unit';
   const serial = bike?.device_serial || 'RT-001';
 
   const distanceFromFence = geofence.enabled
@@ -224,14 +224,14 @@ export const LiveMapScreen: React.FC<LiveMapScreenProps> = ({
         </Text>
       </View>
 
-      {/* Floating Geo-Fence Config Panel (Local to This Device) */}
+      {/* Floating Safe Zone Config Panel */}
       {showFenceControls && (
         <View style={[styles.fencePanel, CardShadow]}>
           <View style={styles.fenceHeaderRow}>
             <View>
-              <Text style={styles.fenceTitle}>Safe Zone (Geo-Fence)</Text>
+              <Text style={styles.fenceTitle}>Safe Zone</Text>
               <Text style={styles.fenceSub}>
-                Private to this phone • Tap map to move center
+                Tap anywhere on the map to set zone center
               </Text>
             </View>
             <Switch

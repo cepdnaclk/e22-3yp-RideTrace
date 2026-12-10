@@ -40,6 +40,16 @@ export async function saveSession(session: UserSession | null): Promise<void> {
   }
 }
 
+function formatBikeName(val: Partial<BikeRecord>, fallbackSerial: string): string {
+  const explicit = (val.device_name || '').trim();
+  if (explicit && explicit.toUpperCase() !== fallbackSerial.toUpperCase()) {
+    return explicit;
+  }
+  const combined = [val.bike_make, val.bike_model].filter(Boolean).join(' ').trim();
+  if (combined) return combined;
+  return explicit || fallbackSerial;
+}
+
 export async function fetchAllBikes(): Promise<BikeRecord[]> {
   const baseUrl = getFirebaseBaseUrl();
   if (!baseUrl) return [];
@@ -50,14 +60,40 @@ export async function fetchAllBikes(): Promise<BikeRecord[]> {
     const data = (await res.json()) as Record<string, BikeRecord> | null;
     if (!data) return [];
 
-    return Object.entries(data).map(([key, val]) => ({
-      ...val,
-      device_serial: val.device_serial || key,
-      device_name: val.device_name || key,
-      invite_code: val.invite_code || `RT-${key.replace(/[^A-Z0-9]/gi, '').slice(-3)}-84K`,
-    }));
+    return Object.entries(data).map(([key, val]) => {
+      const serial = val.device_serial || key;
+      return {
+        ...val,
+        device_serial: serial,
+        device_name: formatBikeName(val, serial),
+        invite_code: val.invite_code || `RT-${serial.replace(/[^A-Z0-9]/gi, '').slice(-3)}-84K`,
+      };
+    });
   } catch {
     return [];
+  }
+}
+
+export async function fetchBikeBySerial(serial: string): Promise<BikeRecord | null> {
+  const baseUrl = getFirebaseBaseUrl();
+  if (!baseUrl || !serial) return null;
+
+  try {
+    const res = await fetch(`${baseUrl}/bikes/${encodeURIComponent(serial)}.json`);
+    if (!res.ok) return null;
+    const val = (await res.json()) as BikeRecord | null;
+    if (!val) return null;
+
+    const resolvedSerial = val.device_serial || serial;
+    return {
+      ...val,
+      device_serial: resolvedSerial,
+      device_name: formatBikeName(val, resolvedSerial),
+      invite_code:
+        val.invite_code || `RT-${resolvedSerial.replace(/[^A-Z0-9]/gi, '').slice(-3)}-84K`,
+    };
+  } catch {
+    return null;
   }
 }
 

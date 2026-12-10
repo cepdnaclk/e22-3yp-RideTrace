@@ -93,7 +93,7 @@ export const EmissionScreen: React.FC = () => {
       <View style={styles.headerRow}>
         <View>
           <Text style={styles.title}>Emission Pre-Check</Text>
-          <Text style={styles.subtitle}>Plug-and-play exhaust gas estimation module</Text>
+          <Text style={styles.subtitle}>Exhaust gas pre-check diagnostics</Text>
         </View>
         <View style={styles.connectedPill}>
           <View style={styles.connectedDot} />
@@ -123,8 +123,8 @@ export const EmissionScreen: React.FC = () => {
           </View>
         </View>
         <Text style={styles.disclaimer}>
-          Pre-test indicator calibrated against test-centre limits • Not a certified emission
-          analyser.
+          Estimated pre-test indicator only. Official certification requires an authorized test
+          centre.
         </Text>
       </View>
 
@@ -151,7 +151,7 @@ export const EmissionScreen: React.FC = () => {
         <View style={styles.envDivider} />
         <View style={styles.envItem}>
           <Droplets size={15} color={Colors.primary} />
-          <Text style={styles.envText}>Humidity: {reading.humidity_pct}% RH (BME280)</Text>
+          <Text style={styles.envText}>Humidity: {reading.humidity_pct}% RH</Text>
         </View>
       </View>
 

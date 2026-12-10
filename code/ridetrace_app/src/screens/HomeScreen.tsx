@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   ScrollView,
   TouchableOpacity,
+  TextInput,
   Switch,
   StyleSheet,
 } from 'react-native';
@@ -67,7 +68,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onNavigate,
   onSimulateCrash,
 }) => {
-  const bikeTitle = bike?.device_name || session.activeBikeSerial || 'RT-001';
+  const [customSpeedText, setCustomSpeedText] = useState(String(speedLimit.limitKmh));
+
+  useEffect(() => {
+    setCustomSpeedText(String(speedLimit.limitKmh));
+  }, [speedLimit.limitKmh]);
+
+  const applyCustomSpeed = () => {
+    const parsed = parseInt(customSpeedText.replace(/\D/g, ''), 10);
+    if (!Number.isNaN(parsed) && parsed >= 20 && parsed <= 200) {
+      onUpdateSpeedLimit({ enabled: true, limitKmh: parsed });
+    }
+  };
+
+  const bikeTitle = bike?.device_name || session.activeBikeSerial || 'RideTrace Unit';
   const serial = bike?.device_serial || session.activeBikeSerial || 'RT-001';
   const safetyScore = telemetry.speed > 85 ? 82 : telemetry.lean_angle > 35 ? 88 : 94;
   const leanDir = telemetry.lean_angle >= 0 ? 'R' : 'L';
@@ -141,7 +155,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </View>
             <Text style={styles.heroTitle}>Ride Safety Score</Text>
             <Text style={styles.heroDesc}>
-              On-device ESP32 IMU &amp; tilt filter active with automatic 30s countdown protection.
+              Crash detection is active with a 30-second safety countdown.
             </Text>
           </View>
           <SafetyRing
@@ -221,11 +235,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <Gauge size={18} color={speedLimit.enabled ? Colors.amber : Colors.textMuted} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.guardTitle}>Overspeed Guard (Guardian)</Text>
+                <Text style={styles.guardTitle}>Overspeed Guard</Text>
                 <Text style={styles.guardSub}>
                   {speedLimit.enabled
-                    ? `Alerting you if bike exceeds ${speedLimit.limitKmh} km/h`
-                    : 'Get alerted when the rider exceeds your chosen speed limit'}
+                    ? `Alerting when speed exceeds ${speedLimit.limitKmh} km/h`
+                    : 'Get alerted when the motorcycle exceeds your speed limit'}
                 </Text>
               </View>
             </View>
@@ -248,11 +262,33 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   activeOpacity={0.8}
                 >
                   <Text style={[styles.speedChipText, selected && styles.speedChipTextActive]}>
-                    {kmh} km/h
+                    {kmh}
                   </Text>
                 </TouchableOpacity>
               );
             })}
+          </View>
+
+          <View style={styles.customSpeedRow}>
+            <TextInput
+              style={styles.customSpeedInput}
+              value={customSpeedText}
+              onChangeText={(t) => setCustomSpeedText(t.replace(/\D/g, ''))}
+              keyboardType="number-pad"
+              maxLength={3}
+              placeholder="Custom limit (km/h)"
+              placeholderTextColor={Colors.textMuted}
+              returnKeyType="done"
+              onSubmitEditing={applyCustomSpeed}
+            />
+            <Text style={styles.customSpeedUnit}>km/h</Text>
+            <TouchableOpacity
+              style={styles.customSpeedBtn}
+              onPress={applyCustomSpeed}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.customSpeedBtnText}>Set Limit</Text>
+            </TouchableOpacity>
           </View>
         </View>
       )}
@@ -268,11 +304,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <Radar size={18} color={Colors.primary} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.guardTitle}>Safe Zone Geo-Fence (This Phone)</Text>
+            <Text style={styles.guardTitle}>Safe Zone</Text>
             <Text style={styles.guardSub}>
               {geofence.enabled
                 ? `Active • ${geofence.radiusMeters >= 1000 ? `${geofence.radiusMeters / 1000} km` : `${geofence.radiusMeters}m`} radius`
-                : 'Tap to set a private map zone on this phone'}
+                : 'Tap to configure your Safe Zone on the map'}
             </Text>
           </View>
         </View>
@@ -327,8 +363,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </View>
       </View>
 
-      {/* Plug-and-Play Add-ons */}
-      <Text style={styles.sectionTitle}>Plug-and-Play Add-ons</Text>
+      {/* Connected Modules */}
+      <Text style={styles.sectionTitle}>Connected Modules</Text>
       <View style={styles.addonsRow}>
         <View style={[styles.addonCard, CardShadow]}>
           <View style={[styles.addonIcon, { backgroundColor: Colors.primarySoft }]}>
@@ -337,7 +373,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <View style={{ flex: 1 }}>
             <Text style={styles.addonName}>Handlebar Monitor</Text>
             <Text style={[styles.addonStatus, { color: Colors.emerald }]}>
-              {telemetry.monitor_connected ? 'Connected • I²C' : 'Not Detected'}
+              {telemetry.monitor_connected ? 'Connected' : 'Not Detected'}
             </Text>
           </View>
         </View>
@@ -353,20 +389,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <View style={{ flex: 1 }}>
             <Text style={styles.addonName}>Emission Module</Text>
             <Text style={[styles.addonStatus, { color: Colors.emerald }]}>
-              {telemetry.emission_connected ? 'Ready • Pre-Check' : 'Not Detected'}
+              {telemetry.emission_connected ? 'Ready' : 'Not Detected'}
             </Text>
           </View>
         </TouchableOpacity>
       </View>
 
-      {/* Demo Crash Test Trigger */}
+      {/* Emergency SOS Action */}
       <TouchableOpacity
         style={styles.testCrashBtn}
         onPress={onSimulateCrash}
         activeOpacity={0.8}
       >
         <AlertTriangle size={16} color={Colors.coral} />
-        <Text style={styles.testCrashText}>Test 30s Crash Countdown Alert</Text>
+        <Text style={styles.testCrashText}>Emergency SOS</Text>
       </TouchableOpacity>
     </ScrollView>
   );
@@ -611,6 +647,42 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
   speedChipTextActive: {
+    color: '#FFFFFF',
+  },
+  customSpeedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  customSpeedInput: {
+    flex: 1,
+    height: 40,
+    backgroundColor: Colors.background,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  customSpeedUnit: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.textMuted,
+  },
+  customSpeedBtn: {
+    backgroundColor: Colors.primary,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  customSpeedBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
     color: '#FFFFFF',
   },
   fenceShortcut: {

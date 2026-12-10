@@ -26,6 +26,7 @@ import {
   addGuardianToBike,
   cancelCrashAlertInCloud,
   extractGuardians,
+  fetchBikeBySerial,
   fetchLiveTelemetry,
   loadSavedSession,
   resolveUserBikes,
@@ -122,13 +123,13 @@ export default function App() {
     })();
   }, []);
 
-  // Poll live telemetry from Firebase RTDB every 2 seconds
+  // Poll live telemetry (every 2s) and cloud bike metadata (every 10s) from Firebase RTDB
   useEffect(() => {
     if (!session) return;
     const serial = activeBike?.device_serial || session.activeBikeSerial || 'RT-001';
     let mounted = true;
 
-    const poll = async () => {
+    const pollTelemetry = async () => {
       const live = await fetchLiveTelemetry(serial);
       if (!mounted) return;
       if (live) {
@@ -147,11 +148,21 @@ export default function App() {
       }
     };
 
-    poll();
-    const timer = setInterval(poll, 2000);
+    const pollBikeMeta = async () => {
+      const freshBike = await fetchBikeBySerial(serial);
+      if (!mounted || !freshBike) return;
+      setActiveBike(freshBike);
+      setGuardians(extractGuardians(freshBike));
+    };
+
+    pollTelemetry();
+    pollBikeMeta();
+    const telemetryTimer = setInterval(pollTelemetry, 2000);
+    const bikeTimer = setInterval(pollBikeMeta, 10000);
     return () => {
       mounted = false;
-      clearInterval(timer);
+      clearInterval(telemetryTimer);
+      clearInterval(bikeTimer);
     };
   }, [session, activeBike?.device_serial]);
 
