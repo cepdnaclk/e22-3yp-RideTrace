@@ -4,6 +4,7 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
+  Switch,
   StyleSheet,
 } from 'react-native';
 import {
@@ -18,9 +19,19 @@ import {
   MapPin,
   AlertTriangle,
   ChevronRight,
+  Lock,
+  Radar,
 } from 'lucide-react-native';
 import { Colors, Radii, CardShadow } from '../theme/tokens';
-import { BikeRecord, TabKey, TelemetryData, UserSession } from '../types/ridetrace';
+import {
+  BikeRecord,
+  GeoFenceConfig,
+  ParkGuardConfig,
+  SpeedLimitConfig,
+  TabKey,
+  TelemetryData,
+  UserSession,
+} from '../types/ridetrace';
 import { SafetyRing } from '../components/SafetyRing';
 
 interface HomeScreenProps {
@@ -28,15 +39,31 @@ interface HomeScreenProps {
   bike: BikeRecord | null;
   telemetry: TelemetryData;
   isLiveConnected: boolean;
+  geofence: GeoFenceConfig;
+  parkGuard: ParkGuardConfig;
+  speedLimit: SpeedLimitConfig;
+  unreadAlerts: number;
+  onToggleParkGuard: (enabled: boolean) => void;
+  onUpdateSpeedLimit: (next: SpeedLimitConfig) => void;
+  onOpenAlerts: () => void;
   onNavigate: (tab: TabKey) => void;
   onSimulateCrash: () => void;
 }
+
+const SPEED_LIMIT_PRESETS = [50, 60, 70, 80, 90];
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   session,
   bike,
   telemetry,
   isLiveConnected,
+  geofence,
+  parkGuard,
+  speedLimit,
+  unreadAlerts,
+  onToggleParkGuard,
+  onUpdateSpeedLimit,
+  onOpenAlerts,
   onNavigate,
   onSimulateCrash,
 }) => {
@@ -44,6 +71,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const serial = bike?.device_serial || session.activeBikeSerial || 'RT-001';
   const safetyScore = telemetry.speed > 85 ? 82 : telemetry.lean_angle > 35 ? 88 : 94;
   const leanDir = telemetry.lean_angle >= 0 ? 'R' : 'L';
+  const isOverspeed =
+    session.role === 'GUARDIAN' && speedLimit.enabled && telemetry.speed > speedLimit.limitKmh;
 
   return (
     <ScrollView
@@ -63,10 +92,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </View>
         <TouchableOpacity
           style={[styles.bellBtn, CardShadow]}
-          onPress={onSimulateCrash}
+          onPress={onOpenAlerts}
           activeOpacity={0.75}
         >
           <Bell size={19} color={Colors.textPrimary} />
+          {unreadAlerts > 0 && <View style={styles.bellDot} />}
         </TouchableOpacity>
       </View>
 
@@ -91,6 +121,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <Text style={styles.armedChipText}>Armed</Text>
         </View>
       </View>
+
+      {/* Guardian Overspeed Live Warning Banner */}
+      {isOverspeed && (
+        <View style={[styles.overspeedBanner, CardShadow]}>
+          <AlertTriangle size={16} color="#FFFFFF" />
+          <Text style={styles.overspeedBannerText}>
+            Overspeed Alert: {Math.round(telemetry.speed)} km/h (Limit {speedLimit.limitKmh} km/h)
+          </Text>
+        </View>
+      )}
 
       {/* Hero Safety Score + Mini Map Preview Card */}
       <View style={[styles.heroCard, CardShadow]}>
@@ -124,7 +164,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <MapPin size={16} color={Colors.primary} />
             </View>
             <View>
-              <Text style={styles.miniMapTitle}>Live GPS Tracking</Text>
+              <Text style={styles.miniMapTitle}>
+                Live GPS &amp; Safe Zone {geofence.enabled ? '(Active)' : ''}
+              </Text>
               <Text style={styles.miniMapCoords}>
                 {telemetry.lat.toFixed(4)}° N, {telemetry.lon.toFixed(4)}° E
               </Text>
@@ -133,6 +175,109 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <ChevronRight size={18} color={Colors.textMuted} />
         </TouchableOpacity>
       </View>
+
+      {/* ROLE-SPECIFIC SAFETY GUARD */}
+      {session.role === 'RIDER' ? (
+        /* RIDER ONLY: Anti-Theft Park Guard */
+        <View style={[styles.guardCard, CardShadow]}>
+          <View style={styles.guardTopRow}>
+            <View style={styles.guardLeft}>
+              <View
+                style={[
+                  styles.guardIcon,
+                  { backgroundColor: parkGuard.enabled ? Colors.emeraldSoft : Colors.surfaceMuted },
+                ]}
+              >
+                <Lock size={18} color={parkGuard.enabled ? Colors.emerald : Colors.textMuted} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.guardTitle}>Anti-Theft Park Guard</Text>
+                <Text style={styles.guardSub}>
+                  {parkGuard.enabled
+                    ? 'Locked at current spot • Alerts if bike moves >25m or tilts'
+                    : 'Enable when parked to alert you of unauthorized movement'}
+                </Text>
+              </View>
+            </View>
+            <Switch
+              value={parkGuard.enabled}
+              onValueChange={onToggleParkGuard}
+              trackColor={{ false: Colors.borderStrong, true: Colors.emerald }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+        </View>
+      ) : (
+        /* GUARDIAN ONLY: Speed Limit Alert (Overspeed Guard) */
+        <View style={[styles.guardCard, CardShadow]}>
+          <View style={styles.guardTopRow}>
+            <View style={styles.guardLeft}>
+              <View
+                style={[
+                  styles.guardIcon,
+                  { backgroundColor: speedLimit.enabled ? Colors.amberSoft : Colors.surfaceMuted },
+                ]}
+              >
+                <Gauge size={18} color={speedLimit.enabled ? Colors.amber : Colors.textMuted} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.guardTitle}>Overspeed Guard (Guardian)</Text>
+                <Text style={styles.guardSub}>
+                  {speedLimit.enabled
+                    ? `Alerting you if bike exceeds ${speedLimit.limitKmh} km/h`
+                    : 'Get alerted when the rider exceeds your chosen speed limit'}
+                </Text>
+              </View>
+            </View>
+            <Switch
+              value={speedLimit.enabled}
+              onValueChange={(enabled) => onUpdateSpeedLimit({ ...speedLimit, enabled })}
+              trackColor={{ false: Colors.borderStrong, true: Colors.amber }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+
+          <View style={styles.speedChipsRow}>
+            {SPEED_LIMIT_PRESETS.map((kmh) => {
+              const selected = speedLimit.limitKmh === kmh;
+              return (
+                <TouchableOpacity
+                  key={kmh}
+                  style={[styles.speedChip, selected && styles.speedChipActive]}
+                  onPress={() => onUpdateSpeedLimit({ enabled: true, limitKmh: kmh })}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.speedChipText, selected && styles.speedChipTextActive]}>
+                    {kmh} km/h
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+      )}
+
+      {/* Quick Safe Zone Shortcut */}
+      <TouchableOpacity
+        style={[styles.fenceShortcut, CardShadow]}
+        onPress={() => onNavigate('MAP')}
+        activeOpacity={0.8}
+      >
+        <View style={styles.guardLeft}>
+          <View style={[styles.guardIcon, { backgroundColor: Colors.primarySoft }]}>
+            <Radar size={18} color={Colors.primary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.guardTitle}>Safe Zone Geo-Fence (This Phone)</Text>
+            <Text style={styles.guardSub}>
+              {geofence.enabled
+                ? `Active • ${geofence.radiusMeters >= 1000 ? `${geofence.radiusMeters / 1000} km` : `${geofence.radiusMeters}m`} radius`
+                : 'Tap to set a private map zone on this phone'}
+            </Text>
+          </View>
+        </View>
+        <ChevronRight size={18} color={Colors.textMuted} />
+      </TouchableOpacity>
 
       {/* Live Telemetry 2x2 Grid */}
       <Text style={styles.sectionTitle}>Live Telemetry</Text>
@@ -264,6 +409,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  bellDot: {
+    position: 'absolute',
+    top: 9,
+    right: 9,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: Colors.coral,
+  },
   bikePill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -274,7 +428,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     paddingHorizontal: 16,
     paddingVertical: 13,
-    marginBottom: 16,
+    marginBottom: 14,
   },
   bikePillLeft: {
     flexDirection: 'row',
@@ -312,13 +466,29 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.emerald,
   },
+  overspeedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: Colors.coral,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    marginBottom: 14,
+  },
+  overspeedBannerText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    flex: 1,
+  },
   heroCard: {
     backgroundColor: Colors.surface,
     borderRadius: Radii.lg,
     borderWidth: 1,
     borderColor: Colors.border,
     padding: 18,
-    marginBottom: 20,
+    marginBottom: 14,
   },
   heroTopRow: {
     flexDirection: 'row',
@@ -380,6 +550,79 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: Colors.textMuted,
     fontVariant: ['tabular-nums'],
+  },
+  guardCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: 14,
+    marginBottom: 12,
+    gap: 12,
+  },
+  guardTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  guardLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+    flex: 1,
+  },
+  guardIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  guardTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  guardSub: {
+    fontSize: 11,
+    color: Colors.textMuted,
+    marginTop: 2,
+    lineHeight: 15,
+  },
+  speedChipsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  speedChip: {
+    flex: 1,
+    paddingVertical: 7,
+    borderRadius: 10,
+    backgroundColor: Colors.surfaceMuted,
+    alignItems: 'center',
+  },
+  speedChipActive: {
+    backgroundColor: Colors.amber,
+  },
+  speedChipText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: Colors.textSecondary,
+  },
+  speedChipTextActive: {
+    color: '#FFFFFF',
+  },
+  fenceShortcut: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: Colors.surface,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: 14,
+    marginBottom: 18,
   },
   sectionTitle: {
     fontSize: 15,

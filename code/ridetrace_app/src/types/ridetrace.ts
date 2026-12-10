@@ -77,3 +77,37 @@ export interface TripRecord {
   safetyScore: number;
   events: string[];
 }
+
+export interface GeoFenceConfig {
+  enabled: boolean;
+  centerLat: number;
+  centerLon: number;
+  radiusMeters: number;
+}
+
+export interface ParkGuardConfig {
+  enabled: boolean;
+  parkedLat: number;
+  parkedLon: number;
+  lockedAt: number;
+}
+
+export interface SpeedLimitConfig {
+  enabled: boolean;
+  limitKmh: number;
+}
+
+export interface LocalSafetySettings {
+  geofence: GeoFenceConfig;
+  parkGuard: ParkGuardConfig;
+  speedLimit: SpeedLimitConfig;
+}
+
+export interface SafetyAlertItem {
+  id: string;
+  type: 'GEOFENCE' | 'PARK_GUARD' | 'OVERSPEED' | 'CRASH';
+  title: string;
+  message: string;
+  timestamp: string;
+  read: boolean;
+}
