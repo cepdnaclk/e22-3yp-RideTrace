@@ -24,47 +24,6 @@ Built around an **ESP32 DevKit V1** base controller with an isolated auxiliary p
 
 ---
 
-## System Architecture
-
-```mermaid
-flowchart LR
-    subgraph BikePower["Power & Charge Management Unit"]
-        MOTO12V["Motorcycle 12V Rail"] --> FUSE["Inline Fuse + Isolation"]
-        FUSE --> CHG["Charge Controller / BMS"]
-        CHG --> AUXBAT["Isolated Telemetry Battery"]
-        AUXBAT --> BUCK["Buck Converter (Regulated 5V / 3.3V + GND)"]
-    end
-
-    subgraph MainUnit["Under-Seat Main Unit (ESP32 DevKit V1)"]
-        ESP32["ESP32 DevKit V1"]
-        IMU["LSM6DS3 IMU"]
-        GPS["u-blox NEO-M8N GPS"]
-        HALL["12V Hall Speed Sensor (PC817 Opto)"]
-        NTC["NTC Engine Temp Thermistor"]
-        SIM["SIM / Cellular Module"]
-        PORT["Swappable Keyed Port"]
-
-        ESP32 <-- "I2C (GPIO 21 SDA, GPIO 22 SCL)" --> IMU
-        ESP32 <-- "I2C / DDC (Shared SDA/SCL, 3.3V)" --> GPS
-        ESP32 -- "Isolated Digital Pulse (GPIO 27)" --> HALL
-        ESP32 -- "Analog ADC1 + 100nF (GPIO 34)" --> NTC
-        ESP32 <-- "UART1 (TX/RX)" --> SIM
-        ESP32 <-- "UART2 (GPIO 17 TX / GPIO 16 RX)" --> PORT
-    end
-
-    subgraph Swappable["Swappable Expansion Plug (One at a Time)"]
-        DISP["Handlebar Display Node (Arduino Nano + OLED)"]
-        CO["CO Emission Pre-Check Unit (ZE07-CO UART)"]
-    end
-
-    BUCK -- "Regulated Power + Common GND" --> ESP32
-    BUCK -- "Regulated Power + Common GND" --> SIM
-    BUCK -- "Regulated Power + Common GND" --> PORT
-    PORT <-- "UART (Plugged In for Riding)" --> DISP
-    PORT <-- "UART (Swapped In for CO Check)" --> CO
-
----
-
 ## Team (Group 14)
 
 | E-Number | Name | Email |
