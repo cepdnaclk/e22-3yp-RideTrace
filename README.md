@@ -1,11 +1,5 @@
 # RideTrace
 
-**A Modular IoT Telemetry, Safety and Emission Pre-Check Platform for Motorcycles**
-
-RideTrace is a low-cost, modular, phone-independent motorcycle safety and diagnostics platform developed for the **CO3060 Computer Systems Design Project (Team 14)** at the Department of Computer Engineering, University of Peradeniya.
-
-# RideTrace
-
 **A Modular IoT Telemetry, Safety, and Emission Pre-Check Platform for Motorcycles**
 
 RideTrace is a low-cost, modular, phone-independent motorcycle telemetry and safety platform developed for the **CO3060 Computer Systems Design Project (Team 14)** at the **Department of Computer Engineering, University of Peradeniya**.
@@ -16,13 +10,15 @@ Built around an **ESP32 DevKit V1** base controller with an isolated auxiliary p
 
 ## Key Features
 
-* **Phone-Independent Telemetry & Guardian Alerts:** Streams GNSS location, vehicle speed, lean/acceleration dynamics, and engine thermal status to the cloud over cellular connectivity, triggering automated crash and anomaly alerts without requiring a paired phone.
-* **On-Device Risk & Crash Detection:** Uses a 6-axis IMU (`LSM6DS3`), opto-isolated wheel/engine speed pulses (`PC817`), and GNSS kinematics to identify sudden impacts, abnormal tilt angles, and harsh riding behavior locally on the ESP32.
-* **Isolated Power & Charge Management:** Draws charging power from the motorcycle's switched 12V rail into an isolated auxiliary battery pack via a dedicated BMS/charge stage and DC-DC buck regulation, preventing starter-cranking voltage sags from resetting the telemetry electronics.
-* **Swappable Plug-and-Play Expansion Port:** Uses a keyed 4-pin weatherproof connector (`UART2`) so the rider can run the **Handlebar Display Node** during everyday rides or swap in the **CO Emission Pre-Check Module** (`ZE07-CO`) to evaluate warm-up state and carbon monoxide trends prior to emission testing.
-* **Role-Based Mobile App & Provisioning Portal:** Provides live tracking, trip history, alert management, and emission pre-check readouts for riders and guardians, alongside device registration and fleet provisioning for administrators.
+- **Phone-Independent Telemetry & Guardian Alerts:** Streams GNSS location, vehicle speed, lean/acceleration dynamics, and engine thermal status to the cloud over cellular connectivity, triggering automated crash and anomaly alerts without requiring a paired phone.
+- **On-Device Risk & Crash Detection:** Uses a 6-axis IMU (`LSM6DS3`), opto-isolated wheel/engine speed pulses (`PC817`), and GNSS kinematics to identify sudden impacts, abnormal tilt angles, and harsh riding behavior locally on the ESP32.
+- **Isolated Power & Charge Management:** Draws charging power from the motorcycle's switched 12V rail into an isolated auxiliary battery pack via a dedicated BMS/charge stage and DC-DC buck regulation, preventing starter-cranking voltage sags from resetting the telemetry electronics.
+- **Swappable Plug-and-Play Expansion Port:** Uses a keyed 4-pin weatherproof connector (`UART2`) so the rider can run the **Handlebar Display Node** during everyday rides or swap in the **CO Emission Pre-Check Module** (`ZE07-CO`) to evaluate warm-up state and carbon monoxide trends prior to emission testing.
+- **Role-Based Mobile App & Provisioning Portal:** Provides live tracking, trip history, alert management, and emission pre-check readouts for riders and guardians, alongside device registration and fleet provisioning for administrators.
 
 ---
+
+![RideTrace under-seat unit and handlebar display prototype](hardware/images/ridetrace-prototype.jpg)
 
 ## Team (Group 14)
 
